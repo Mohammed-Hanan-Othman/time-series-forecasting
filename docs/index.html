@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Revenue Forecast API: demo</title>
+    <style>
+      :root {
+        --bg: #f6f8fa;
+        --card: #ffffff;
+        --ink: #0f1b2d;
+        --muted: #5a6678;
+        --line: #dde3ea;
+        --accent: #0b7a75;
+        --accent-soft: #e2f3f1;
+        --ref: #b9801a;
+        --bad: #b3261e;
+        --code: #0f1b2d;
+        --code-ink: #d7e6ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d141f;
+          --card: #141d2b;
+          --ink: #e8eef5;
+          --muted: #9aa8ba;
+          --line: #263246;
+          --accent: #3cc2b8;
+          --accent-soft: #12312f;
+          --ref: #e0a948;
+          --bad: #ff8a80;
+          --code: #0a1019;
+          --code-ink: #cfe3ec;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+      h1,
+      h2 {
+        font-family: Charter, "Iowan Old Style", Georgia, serif;
+        line-height: 1.2;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 40px);
+        max-width: 20ch;
+      }
+      h2 {
+        font-size: 22px;
+        margin-bottom: 12px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 68ch;
+      }
+      a {
+        color: var(--accent);
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 18px;
+        margin-top: 12px;
+      }
+      section {
+        margin-top: 44px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 20px;
+      }
+      .flow {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+      }
+      .flow li {
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 14px;
+      }
+      .flow li b {
+        display: block;
+        font-size: 15px;
+        margin-bottom: 2px;
+      }
+      .flow li span {
+        color: var(--muted);
+      }
+      .flow li:last-child {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: end;
+        margin-bottom: 14px;
+      }
+      label {
+        font-size: 14px;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 4px;
+      }
+      input[type="text"],
+      input[type="number"],
+      textarea {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 10px;
+      }
+      input[type="text"] {
+        width: 260px;
+      }
+      input[type="number"] {
+        width: 90px;
+      }
+      textarea {
+        width: 100%;
+        height: 190px;
+        font:
+          13px/1.45 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        white-space: pre;
+        overflow: auto;
+      }
+      .modes {
+        display: flex;
+        gap: 6px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 3px;
+        background: var(--bg);
+      }
+      .modes label {
+        margin: 0;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        color: var(--ink);
+        font-size: 14px;
+      }
+      .modes input {
+        position: absolute;
+        opacity: 0;
+      }
+      .modes input:checked + span {
+        font-weight: 600;
+      }
+      .modes label:has(input:checked) {
+        background: var(--card);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+      .modes label:has(input:focus-visible) {
+        outline: 2px solid var(--accent);
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        color: #fff;
+        background: var(--accent);
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 20px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      #status {
+        margin: 12px 0 0;
+        font-size: 14px;
+        min-height: 1.4em;
+        color: var(--muted);
+      }
+      #status.err {
+        color: var(--bad);
+      }
+      #out {
+        display: none;
+        margin-top: 20px;
+      }
+      .kpis {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .kpi {
+        flex: 1 1 150px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        background: var(--card);
+      }
+      .kpi small {
+        color: var(--muted);
+        display: block;
+        font-size: 13px;
+      }
+      .kpi strong {
+        font-size: 22px;
+        font-family: Charter, Georgia, serif;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .tablewrap {
+        overflow-x: auto;
+        margin-top: 10px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      details {
+        margin-top: 12px;
+        font-size: 14px;
+      }
+      pre {
+        background: var(--code);
+        color: var(--code-ink);
+        padding: 14px;
+        border-radius: 8px;
+        overflow: auto;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .cards .card strong {
+        display: block;
+        font-family: Charter, Georgia, serif;
+        font-size: 26px;
+      }
+      .cards .card span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      video {
+        width: 100%;
+        border-radius: 10px;
+        background: #000;
+      }
+      footer {
+        margin-top: 48px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      @media (max-width: 760px) {
+        .flow {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Revenue Forecast API: demo</h1>
+        <p class="lead">
+          Send a product's recent sales history, get back a daily revenue
+          forecast. This page shows the API's request and response without
+          installing anything.
+        </p>
+        <p>
+          <a
+            href="https://github.com/Mohammed-Hanan-Othman/time-series-forecasting"
+            >View the project on GitHub</a
+          >
+        </p>
+      </header>
+
+      <section aria-labelledby="how">
+        <h2 id="how">How a request becomes a forecast</h2>
+        <ol class="flow">
+          <li>
+            <b>1. Sales history</b
+            ><span
+              >30+ days of price, discount, competitor price, promo, units</span
+            >
+          </li>
+          <li>
+            <b>2. FastAPI endpoint</b
+            ><span>POST /predict/revenue checks the request</span>
+          </li>
+          <li>
+            <b>3. Features</b><span>Lag, rolling and promo features</span>
+          </li>
+          <li>
+            <b>4. LightGBM model</b
+            ><span>Loaded from the saved model file</span>
+          </li>
+          <li><b>5. Forecast</b><span>One USD value per future day</span></li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="try">
+        <h2 id="try">Try it</h2>
+        <div class="card">
+          <div class="row">
+            <div>
+              <label id="modelabel">Data source</label>
+              <div class="modes" role="radiogroup" aria-labelledby="modelabel">
+                <label
+                  ><input
+                    type="radio"
+                    name="mode"
+                    value="sample"
+                    checked
+                  /><span>Recorded response</span></label
+                >
+                <label
+                  ><input type="radio" name="mode" value="live" /><span
+                    >My local API</span
+                  ></label
+                >
+              </div>
+            </div>
+            <div id="urlbox" hidden>
+              <label for="url">API address</label>
+              <input
+                id="url"
+                type="text"
+                value="http://127.0.0.1:8000"
+                spellcheck="false"
+              />
+            </div>
+            <div>
+              <label for="days">Forecast days</label>
+              <input id="days" type="number" min="1" max="30" value="7" />
+            </div>
+            <button id="run" type="button">Run forecast</button>
+          </div>
+          <label for="req"
+            >Request body: 41 days of illustrative history (1 Mar to 10 Apr
+            2025). Edit it freely.</label
+          >
+          <textarea id="req" spellcheck="false"></textarea>
+          <p id="status" role="status" aria-live="polite"></p>
+
+          <div id="out">
+            <div class="kpis" id="kpis"></div>
+            <div id="chart"></div>
+            <div class="tablewrap"><table id="tbl"></table></div>
+            <details>
+              <summary>Raw response</summary>
+              <pre id="raw"></pre>
+            </details>
+          </div>
+        </div>
+        <p style="margin-top: 12px; color: var(--muted); font-size: 14px">
+          <b>Recorded response</b> replays an actual response from the API, so
+          it works anywhere. <b>My local API</b> sends the request to a server
+          you run yourself (see the notes at the bottom).
+        </p>
+      </section>
+
+      <section aria-labelledby="acc">
+        <h2 id="acc">How accurate is it</h2>
+        <div class="cards">
+          <div class="card">
+            <strong>17,910.91</strong><span>LightGBM test RMSE, revenue</span>
+          </div>
+          <div class="card">
+            <strong>74,464.67</strong><span>ARIMA baseline RMSE, revenue</span>
+          </div>
+          <div class="card">
+            <strong>about 76%</strong
+            ><span>lower revenue error with LightGBM</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="videosec" aria-labelledby="vid">
+        <h2 id="vid">Screen recording</h2>
+        <video id="vidplayer" controls preload="metadata" src="demo.mp4">
+          Your browser cannot play this video.
+        </video>
+      </section>
+
+      <footer>
+        <h2 style="font-size: 18px">Run it against your own API</h2>
+        <p>
+          Start the server from the <code>api/</code> folder with
+          <code>uvicorn app:app --reload</code>, choose
+          <b>My local API</b> above and press <b>Run forecast</b>. Browsers only
+          allow this page to call your server if the API permits it, so add this
+          to <code>app.py</code> once:
+        </p>
+        <pre>
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)</pre
+        >
+        <p>
+          No video yet? Put a file named <code>demo.mp4</code> next to this page
+          and the recording section will play it. Without the file, that section
+          hides itself.
+        </p>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var SAMPLE = {
+          success: true,
+          data: {
+            forecast_days: 7,
+            units: "USD",
+            product_id: "ProductID",
+            predictions: {
+              "2025-04-11T00:00:00": 739861.95,
+              "2025-04-12T00:00:00": 734582.02,
+              "2025-04-13T00:00:00": 748684.59,
+              "2025-04-14T00:00:00": 741832.45,
+              "2025-04-15T00:00:00": 736485.11,
+              "2025-04-16T00:00:00": 729632.97,
+              "2025-04-17T00:00:00": 736485.11,
+            },
+          },
+        };
+        var MON = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ];
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var fmt = function (v) {
+          return Math.round(v).toLocaleString("en-US");
+        };
+        var day = function (d) {
+          return MON[Number(d.slice(5, 7)) - 1] + " " + Number(d.slice(8, 10));
+        };
+
+        function history() {
+          var lines = [];
+          for (var i = 0; i < 41; i++) {
+            var d = new Date(Date.UTC(2025, 2, 1 + i))
+              .toISOString()
+              .slice(0, 10);
+            lines.push(
+              "    " +
+                JSON.stringify({
+                  Date: d,
+                  Product_ID: "ProductID",
+                  Competitor_Pricing: +(200.95 + Math.sin(i / 3) * 4).toFixed(
+                    2,
+                  ),
+                  Discount: +(12.2 + Math.cos(i / 4) * 2).toFixed(1),
+                  Holiday_Promotion: i % 14 === 6 ? 1 : 0,
+                  Units_Sold: Math.round(3100 + Math.sin(i / 3) * 150),
+                  Price: +(200.06 + Math.cos(i / 5) * 3).toFixed(2),
+                }),
+            );
+          }
+          return (
+            '{\n  "product_id": "ProductID",\n  "forecast_days": 7,\n  "data": [\n' +
+            lines.join(",\n") +
+            "\n  ]\n}"
+          );
+        }
+        $("req").value = history();
+
+        var radios = document.querySelectorAll("input[name=mode]");
+        function mode() {
+          return document.querySelector("input[name=mode]:checked").value;
+        }
+        radios.forEach(function (r) {
+          r.addEventListener("change", function () {
+            $("urlbox").hidden = mode() !== "live";
+          });
+        });
+
+        function status(msg, err) {
+          var s = $("status");
+          s.textContent = msg;
+          s.className = err ? "err" : "";
+        }
+
+        function render(resp) {
+          var rows = Object.keys(resp.data.predictions).map(function (k) {
+            return { date: k.slice(0, 10), v: resp.data.predictions[k] };
+          });
+          var vals = rows.map(function (r) {
+            return r.v;
+          });
+          var vmin = Math.min.apply(null, vals),
+            vmax = Math.max.apply(null, vals);
+          var avg =
+            vals.reduce(function (s, v) {
+              return s + v;
+            }, 0) / vals.length;
+          var total = vals.reduce(function (s, v) {
+            return s + v;
+          }, 0);
+          $("kpis").innerHTML =
+            '<div class="kpi"><small>Forecast days</small><strong>' +
+            rows.length +
+            "</strong></div>" +
+            '<div class="kpi"><small>Average per day (USD)</small><strong>' +
+            fmt(avg) +
+            "</strong></div>" +
+            '<div class="kpi"><small>Range per day (USD)</small><strong>' +
+            fmt(vmin) +
+            " to " +
+            fmt(vmax) +
+            "</strong></div>" +
+            '<div class="kpi"><small>Total forecast (USD)</small><strong>' +
+            fmt(total) +
+            "</strong></div>";
+
+          // chart
+          var step = 10000,
+            lo = Math.floor(vmin / step) * step,
+            hi = Math.ceil(vmax / step) * step + step;
+          var W = 720,
+            H = 300,
+            L = 70,
+            R = 24,
+            T = 24,
+            B = 40,
+            n = rows.length;
+          var X = function (i) {
+            return n === 1
+              ? L + (W - L - R) / 2
+              : L + (i * (W - L - R)) / (n - 1);
+          };
+          var Y = function (v) {
+            return H - B - ((v - lo) / (hi - lo)) * (H - B - T);
+          };
+          var s =
+            '<svg viewBox="0 0 ' +
+            W +
+            " " +
+            H +
+            '" role="img" aria-label="Forecast revenue per day">';
+          for (var t = lo; t <= hi; t += step) {
+            s +=
+              '<line x1="' +
+              L +
+              '" x2="' +
+              (W - R) +
+              '" y1="' +
+              Y(t) +
+              '" y2="' +
+              Y(t) +
+              '" stroke="var(--line)"/>' +
+              '<text x="' +
+              (L - 8) +
+              '" y="' +
+              (Y(t) + 4) +
+              '" text-anchor="end" font-size="12" fill="var(--muted)">$' +
+              t / 1000 +
+              "K</text>";
+          }
+          s +=
+            '<line x1="' +
+            L +
+            '" x2="' +
+            (W - R) +
+            '" y1="' +
+            Y(avg) +
+            '" y2="' +
+            Y(avg) +
+            '" stroke="var(--ref)" stroke-dasharray="4 4"/>' +
+            '<text x="' +
+            (W - R) +
+            '" y="' +
+            (Y(avg) - 6) +
+            '" text-anchor="end" font-size="12" fill="var(--ref)">Average ' +
+            fmt(avg) +
+            "</text>";
+          var path = rows
+            .map(function (r, i) {
+              return (i ? "L" : "M") + X(i) + " " + Y(r.v);
+            })
+            .join(" ");
+          s +=
+            '<path d="' +
+            path +
+            '" fill="none" stroke="var(--accent)" stroke-width="2.5"/>';
+          var pk = rows.reduce(function (a, r) {
+            return r.v > a.v ? r : a;
+          }, rows[0]);
+          var tr = rows.reduce(function (a, r) {
+            return r.v < a.v ? r : a;
+          }, rows[0]);
+          var every = n > 10 ? Math.ceil(n / 8) : 1;
+          rows.forEach(function (r, i) {
+            s +=
+              '<circle cx="' +
+              X(i) +
+              '" cy="' +
+              Y(r.v) +
+              '" r="' +
+              (n > 14 ? 3 : 4.5) +
+              '" fill="var(--accent)"><title>' +
+              day(r.date) +
+              ": $" +
+              fmt(r.v) +
+              "</title></circle>";
+            if (i % every === 0 || i === n - 1) {
+              s +=
+                '<text x="' +
+                X(i) +
+                '" y="' +
+                (H - 14) +
+                '" text-anchor="middle" font-size="12" fill="var(--muted)">' +
+                day(r.date) +
+                "</text>";
+            }
+            if (n > 1 && r === pk) {
+              s +=
+                '<text x="' +
+                X(i) +
+                '" y="' +
+                (Y(r.v) - 10) +
+                '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">' +
+                fmt(r.v) +
+                "</text>";
+            }
+            if (n > 1 && r === tr && tr !== pk) {
+              s +=
+                '<text x="' +
+                X(i) +
+                '" y="' +
+                (Y(r.v) + 20) +
+                '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">' +
+                fmt(r.v) +
+                "</text>";
+            }
+          });
+          s += "</svg>";
+          $("chart").innerHTML = s;
+
+          $("tbl").innerHTML =
+            "<thead><tr><th>Date</th><th>Forecast revenue (USD)</th></tr></thead><tbody>" +
+            rows
+              .map(function (r) {
+                return (
+                  "<tr><td>" +
+                  r.date +
+                  "</td><td>" +
+                  r.v.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  }) +
+                  "</td></tr>"
+                );
+              })
+              .join("") +
+            "</tbody>";
+          $("raw").textContent = JSON.stringify(resp, null, 2);
+          $("out").style.display = "block";
+        }
+
+        function recorded(days) {
+          var keys = Object.keys(SAMPLE.data.predictions).slice(
+            0,
+            Math.min(days, 7),
+          );
+          var p = {};
+          keys.forEach(function (k) {
+            p[k] = SAMPLE.data.predictions[k];
+          });
+          var d = JSON.parse(JSON.stringify(SAMPLE));
+          d.data.predictions = p;
+          d.data.forecast_days = keys.length;
+          return d;
+        }
+
+        $("run").addEventListener("click", function () {
+          var body,
+            btn = $("run");
+          try {
+            body = JSON.parse($("req").value);
+          } catch (e) {
+            status("The request is not valid JSON: " + e.message, true);
+            return;
+          }
+          if (!Array.isArray(body.data) || body.data.length < 30) {
+            status("Add at least 30 days of history to the data list.", true);
+            return;
+          }
+          var days = parseInt($("days").value, 10);
+          if (!(days >= 1)) {
+            status("Enter a forecast length of at least 1 day.", true);
+            return;
+          }
+          body.forecast_days = days;
+          btn.disabled = true;
+          status("Running forecast...");
+          if (mode() === "sample") {
+            setTimeout(function () {
+              render(recorded(days));
+              status(
+                days > 7
+                  ? "Showing the 7 days in the recorded response. Use My local API for longer forecasts."
+                  : "Showing a recorded response from the API.",
+              );
+              btn.disabled = false;
+            }, 500);
+            return;
+          }
+          var base = $("url").value.replace(/\/+$/, "");
+          fetch(base + "/predict/revenue", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+            .then(function (r) {
+              return r.json().then(function (j) {
+                if (!r.ok)
+                  throw new Error(
+                    typeof j.detail === "string"
+                      ? j.detail
+                      : "The API returned status " + r.status,
+                  );
+                return j;
+              });
+            })
+            .then(function (j) {
+              render(j);
+              status("Live response from " + base);
+            })
+            .catch(function (e) {
+              status(
+                "Could not get a forecast from " +
+                  base +
+                  ": " +
+                  e.message +
+                  ". Check that the server is running and that CORS is enabled (see the notes below).",
+                true,
+              );
+            })
+            .finally(function () {
+              btn.disabled = false;
+            });
+        });
+
+        $("vidplayer").addEventListener(
+          "error",
+          function () {
+            $("videosec").hidden = true;
+          },
+          true,
+        );
+      })();
+    </script>
+  </body>
+</html>

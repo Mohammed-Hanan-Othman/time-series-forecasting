@@ -433,9 +433,20 @@
 
       <section id="videosec" aria-labelledby="vid">
         <h2 id="vid">Screen recording</h2>
-        <video id="vidplayer" controls preload="metadata" src="demo.mp4">
+        <video id="vidplayer" controls playsinline preload="metadata">
+          <source src="demo.mp4" type="video/mp4" />
           Your browser cannot play this video.
         </video>
+        <p
+          id="vidmsg"
+          hidden
+          style="color: var(--bad); font-size: 14px; margin-top: 8px"
+        >
+          The video could not be played here.
+          <a href="demo.mp4">Open or download demo.mp4 directly</a>. If it does
+          not play on its own either, the file needs converting to H.264 (see
+          the repo notes).
+        </p>
       </section>
 
       <footer>
@@ -457,11 +468,10 @@ app.add_middleware(
     allow_headers=["*"],
 )</pre
         >
-        <!-- <p>
+        <p>
           No video yet? Put a file named <code>demo.mp4</code> next to this page
-          and the recording section will play it. Without the file, that section
-          hides itself.
-        </p> -->
+          and the recording section will play it.
+        </p>
       </footer>
     </main>
 
@@ -817,7 +827,7 @@ app.add_middleware(
         $("vidplayer").addEventListener(
           "error",
           function () {
-            $("videosec").hidden = true;
+            $("vidmsg").hidden = false;
           },
           true,
         );

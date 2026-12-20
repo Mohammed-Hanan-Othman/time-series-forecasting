@@ -2,6 +2,8 @@
 
 This project focuses on performing time series analysis on sales data to identify trends, patterns, and forecast future sales performance. The goal is to support data-driven business decisions around planning, budgeting, and strategic growth. The analysis and modeling are conducted using Python in a Jupyter Notebook, with final models and forecasts saved in the `models/` folder for future use and evaluation.
 
+Access a web version of this project [here](https://mohammed-hanan-othman.github.io/time-series-forecasting/)
+
 ## 📁 Project Structure
 
 <pre>
